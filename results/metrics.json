@@ -1,0 +1,177 @@
+{
+  "note": "Synthetic scenes; tuned on seed 1, reported on held-out seed 2.",
+  "tuned_params": {
+    "blur_ksize": 7,
+    "use_clahe": true,
+    "clip_limit": 2.0,
+    "tile_grid": 8,
+    "frame_gap": 4,
+    "diff_thresh": 15,
+    "use_morph": true,
+    "morph_ksize": 3,
+    "dilate_iter": 3,
+    "canny_low": 30,
+    "canny_high": 90,
+    "detector": "canny+laplacian"
+  },
+  "baseline": {
+    "mean_f1": 0.1154,
+    "false_alarm_rate": 0.00031,
+    "scenes": {
+      "wildlife": {
+        "precision": 0.33,
+        "recall": 0.0267,
+        "f1": 0.0493,
+        "flagged_pixel_rate": 0.00053
+      },
+      "human": {
+        "precision": 0.5042,
+        "recall": 0.1107,
+        "f1": 0.1815,
+        "flagged_pixel_rate": 0.00446
+      },
+      "static": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "flagged_pixel_rate": 0.00031
+      }
+    }
+  },
+  "tuned": {
+    "mean_f1": 0.5443,
+    "false_alarm_rate": 8e-05,
+    "scenes": {
+      "wildlife": {
+        "precision": 0.401,
+        "recall": 0.5794,
+        "f1": 0.4739,
+        "flagged_pixel_rate": 0.00948
+      },
+      "human": {
+        "precision": 0.4496,
+        "recall": 0.9713,
+        "f1": 0.6147,
+        "flagged_pixel_rate": 0.04388
+      },
+      "static": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "flagged_pixel_rate": 8e-05
+      }
+    }
+  },
+  "ablation": {
+    "no_clahe": {
+      "mean_f1": 0.3037,
+      "false_alarm_rate": 0.0,
+      "scenes": {
+        "wildlife": {
+          "precision": 0.5285,
+          "recall": 0.0062,
+          "f1": 0.0123,
+          "flagged_pixel_rate": 8e-05
+        },
+        "human": {
+          "precision": 0.4583,
+          "recall": 0.8482,
+          "f1": 0.5951,
+          "flagged_pixel_rate": 0.03759
+        },
+        "static": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "flagged_pixel_rate": 0.0
+        }
+      }
+    },
+    "no_morphology": {
+      "mean_f1": 0.4696,
+      "false_alarm_rate": 0.00027,
+      "scenes": {
+        "wildlife": {
+          "precision": 0.4687,
+          "recall": 0.2821,
+          "f1": 0.3522,
+          "flagged_pixel_rate": 0.00395
+        },
+        "human": {
+          "precision": 0.4913,
+          "recall": 0.7286,
+          "f1": 0.5869,
+          "flagged_pixel_rate": 0.03012
+        },
+        "static": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "flagged_pixel_rate": 0.00027
+        }
+      }
+    },
+    "no_blur": {
+      "mean_f1": 0.2707,
+      "false_alarm_rate": 0.03617,
+      "scenes": {
+        "wildlife": {
+          "precision": 0.084,
+          "recall": 0.5395,
+          "f1": 0.1454,
+          "flagged_pixel_rate": 0.04215
+        },
+        "human": {
+          "precision": 0.2523,
+          "recall": 0.9201,
+          "f1": 0.396,
+          "flagged_pixel_rate": 0.07409
+        },
+        "static": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "flagged_pixel_rate": 0.03617
+        }
+      }
+    }
+  },
+  "edge_detectors": {
+    "sobel": {
+      "precision": 0.8851,
+      "recall": 0.9773,
+      "f1": 0.9289,
+      "ms_per_frame": 0.875
+    },
+    "prewitt": {
+      "precision": 0.8847,
+      "recall": 0.9773,
+      "f1": 0.9287,
+      "ms_per_frame": 0.828
+    },
+    "roberts": {
+      "precision": 0.4351,
+      "recall": 0.9815,
+      "f1": 0.6029,
+      "ms_per_frame": 0.845
+    },
+    "laplacian": {
+      "precision": 0.4584,
+      "recall": 0.9723,
+      "f1": 0.623,
+      "ms_per_frame": 0.646
+    },
+    "canny": {
+      "precision": 0.9659,
+      "recall": 0.8876,
+      "f1": 0.9251,
+      "ms_per_frame": 0.491
+    },
+    "canny+laplacian": {
+      "precision": 0.494,
+      "recall": 0.9764,
+      "f1": 0.6561,
+      "ms_per_frame": 0.967
+    }
+  }
+}
