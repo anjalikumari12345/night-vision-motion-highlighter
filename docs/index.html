@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Night-Vision Motion Highlighter: live demo</title>
+  <meta name="description" content="Highlight moving objects in dark, noisy video. Try the built-in scene, upload a video or use your webcam. Runs in your browser.">
+  <style>
+    :root { --bg:#0f1420; --card:#181f2e; --ink:#e8ecf4; --muted:#9aa6bd; --line:#2a3447; --accent:#6f9bff; --warn:#f0a94a; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+    main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 48px; }
+    h1 { font-size: 1.7rem; margin: 0 0 4px; }
+    .sub { color: var(--muted); margin: 0 0 20px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+    .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    button, select, .file { font:inherit; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:8px 12px; cursor:pointer; }
+    button.on { background:var(--accent); border-color:var(--accent); color:#0b1020; font-weight:600; }
+    button:focus-visible, select:focus-visible, input:focus-visible, .file:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+    .views { display:grid; gap:12px; grid-template-columns:1fr; }
+    @media (min-width: 720px) { .views { grid-template-columns:1fr 1fr; } }
+    figure { margin:0; }
+    figcaption { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:6px; }
+    canvas { width:100%; background:#000; border-radius:8px; display:block; aspect-ratio:4/3; }
+    .controls { display:grid; gap:14px 20px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .ctl label { display:flex; justify-content:space-between; font-size:.9rem; margin-bottom:4px; }
+    .ctl output { color:var(--accent); font-variant-numeric: tabular-nums; }
+    input[type=range] { width:100%; accent-color: var(--accent); }
+    .ctl small { color:var(--muted); display:block; font-size:.8rem; }
+    .ctl label.check { display:flex; justify-content:flex-start; gap:8px; align-items:center; font-size:.92rem; }
+    .stats { color:var(--muted); font-size:.9rem; font-variant-numeric: tabular-nums; }
+    .legend span { display:inline-block; width:12px; height:12px; border-radius:2px; margin:0 6px 0 14px; vertical-align:-1px; }
+    #status { color:var(--warn); }
+    footer { color:var(--muted); font-size:.88rem; margin-top:8px; }
+    a { color:var(--accent); }
+    video { display:none; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Night-Vision Motion Highlighter</h1>
+  <p class="sub">Finds what is moving in dark, noisy video. Try the built-in scenes, upload your own video, or use your webcam in a dim room.</p>
+
+  <div class="card">
+    <div class="row">
+      <button data-src="human" class="on">Demo: person</button>
+      <button data-src="wildlife">Demo: small animal</button>
+      <button data-src="static">Demo: empty scene</button>
+      <label class="file">Upload video <input type="file" id="file" accept="video/*" hidden></label>
+      <button data-src="webcam">Use webcam</button>
+      <span id="status">Loading OpenCV…</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="views">
+      <figure><figcaption>Input</figcaption><canvas id="input" width="320" height="240"></canvas></figure>
+      <figure><figcaption>Output</figcaption><canvas id="output" width="320" height="240"></canvas></figure>
+    </div>
+    <p class="stats"><span id="stats">&nbsp;</span>
+      <span class="legend"><span style="background:#00ff00"></span>moving region<span style="background:#ff0000"></span>moving edges</span></p>
+  </div>
+
+  <div class="card">
+    <div class="controls">
+      <div class="ctl"><label for="detector">Edge detector</label><select id="detector" style="width:100%"></select></div>
+      <div class="ctl"><label for="diffThresh">Motion threshold <output></output></label><input type="range" id="diffThresh" min="5" max="60" step="1"><small>Lower finds fainter motion but more noise</small></div>
+      <div class="ctl"><label for="frameGap">Frame gap <output></output></label><input type="range" id="frameGap" min="1" max="8" step="1"><small>Compare with a frame further back to catch slow objects</small></div>
+      <div class="ctl"><label for="clipLimit">CLAHE contrast limit <output></output></label><input type="range" id="clipLimit" min="1" max="6" step="0.5"></div>
+      <div class="ctl"><label for="blur">Blur kernel <output></output></label><input type="range" id="blur" min="1" max="9" step="2"><small>1 turns blur off</small></div>
+      <div class="ctl"><label for="dilateIter">Gap filling (dilation) <output></output></label><input type="range" id="dilateIter" min="0" max="5" step="1"></div>
+      <div class="ctl"><label for="gain">Display brightness <output></output></label><input type="range" id="gain" min="1" max="8" step="0.5" value="4"><small>Only for viewing; the algorithm sees the dark frame</small></div>
+      <div class="ctl">
+        <label class="check"><input type="checkbox" id="useClahe"> CLAHE contrast enhancement</label>
+        <label class="check"><input type="checkbox" id="useMorph"> Morphology (noise removal)</label>
+        <button id="resetBtn" style="margin-top:8px">Reset settings</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Everything runs in your browser with OpenCV.js; no video leaves your device.
+    Turn the steps off one at a time on the empty scene to see what each one does.
+    <a href="https://github.com/anjalikumari12345/night-vision-motion-highlighter">Source code and measured results on GitHub</a>.
+  </footer>
+  <video id="video" playsinline muted loop></video>
+</main>
+
+<script async src="https://docs.opencv.org/4.9.0/opencv.js"></script>
+<script type="module">
+  import { MotionHighlighter, DemoScene, DETECTORS, DEFAULTS } from "./pipeline.js";
+
+  const $ = (id) => document.getElementById(id);
+  const status = (msg) => { $("status").textContent = msg; };
+  const MAX_WIDTH = 480, FPS = 20;
+  const inputCanvas = $("input"), outputCanvas = $("output"), video = $("video");
+  const scratch = document.createElement("canvas");
+  const scratchCtx = scratch.getContext("2d", { willReadFrequently: true });
+  const params = { ...DEFAULTS };
+  let cv, highlighter, scene = null, source = "human", stream = null, last = 0, shown = 0, fpsStart = performance.now();
+
+  // ---- controls ----
+  $("detector").append(...DETECTORS.map((d) => new Option(d, d)));
+  const sliders = ["diffThresh", "frameGap", "clipLimit", "blur", "dilateIter"];
+  function syncControls() {
+    $("detector").value = params.detector;
+    sliders.forEach((id) => { $(id).value = id === "blur" ? Math.max(1, params.blur) : params[id]; });
+    $("useClahe").checked = params.useClahe;
+    $("useMorph").checked = params.useMorph;
+    document.querySelectorAll(".ctl input[type=range]").forEach((r) => { r.previousElementSibling.querySelector("output").textContent = r.value; });
+  }
+  document.querySelectorAll(".ctl input[type=range]").forEach((r) => r.addEventListener("input", () => {
+    r.previousElementSibling.querySelector("output").textContent = r.value;
+    if (r.id === "gain") return;
+    const v = Number(r.value);
+    params[r.id] = r.id === "blur" && v < 3 ? 0 : v;
+    if (r.id === "frameGap" && highlighter) highlighter.reset();
+  }));
+  $("detector").onchange = (e) => { params.detector = e.target.value; };
+  $("useClahe").onchange = (e) => { params.useClahe = e.target.checked; if (highlighter) highlighter.reset(); };
+  $("useMorph").onchange = (e) => { params.useMorph = e.target.checked; };
+  $("resetBtn").onclick = () => { Object.assign(params, DEFAULTS); $("gain").value = 4; syncControls(); if (highlighter) highlighter.reset(); };
+  syncControls();
+
+  // ---- sources ----
+  function stopStream() {
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    stream = null;
+    video.pause();
+    video.removeAttribute("src");
+    video.srcObject = null;
+  }
+  function select(name) {
+    source = name;
+    document.querySelectorAll("button[data-src]").forEach((b) => b.classList.toggle("on", b.dataset.src === name));
+    if (highlighter) highlighter.reset();
+  }
+  document.querySelectorAll("button[data-src]").forEach((b) => b.onclick = async () => {
+    stopStream();
+    if (b.dataset.src === "webcam") {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+        video.srcObject = stream;
+        await video.play();
+        select("webcam");
+        status("");
+      } catch (err) {
+        status("Camera not available: " + err.message);
+      }
+      return;
+    }
+    scene = new DemoScene(b.dataset.src);
+    select(b.dataset.src);
+    status("");
+  });
+  $("file").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    stopStream();
+    video.src = URL.createObjectURL(file);
+    try { await video.play(); select("video"); status(""); }
+    catch (err) { status("This video could not be played: " + err.message); }
+  };
+
+  function nextFrame() {
+    if (source === "webcam" || source === "video") {
+      if (video.readyState < 2 || !video.videoWidth) return null;
+      const scale = Math.min(1, MAX_WIDTH / video.videoWidth);
+      scratch.width = Math.round(video.videoWidth * scale);
+      scratch.height = Math.round(video.videoHeight * scale);
+      scratchCtx.drawImage(video, 0, 0, scratch.width, scratch.height);
+      return scratchCtx.getImageData(0, 0, scratch.width, scratch.height);
+    }
+    return scene.next();
+  }
+
+  // ---- main loop ----
+  function tick(now) {
+    requestAnimationFrame(tick);
+    if (now - last < 1000 / FPS) return;
+    last = now;
+    try {
+      const image = nextFrame();
+      if (!image) return;
+      const frame = cv.matFromImageData(image);
+      const { out, flagged } = highlighter.process(frame, params);
+      const gain = Number($("gain").value);
+      const view = new cv.Mat(), viewOut = new cv.Mat();
+      cv.convertScaleAbs(frame, view, gain, 0);
+      cv.convertScaleAbs(out, viewOut, gain, 0);
+      cv.imshow(inputCanvas, view);
+      cv.imshow(outputCanvas, viewOut);
+      [frame, out, view, viewOut].forEach((m) => m.delete());
+      shown += 1;
+      if (now - fpsStart >= 1000) {
+        $("stats").textContent = `${(100 * flagged).toFixed(2)}% of pixels flagged as motion · ${Math.round(shown * 1000 / (now - fpsStart))} fps · ${image.width}×${image.height}`;
+        shown = 0; fpsStart = now;
+      }
+    } catch (err) {
+      status("Error: " + (err.message || err));
+      console.error(err);
+    }
+  }
+
+  // OpenCV.js's module object has its own .then(), so it must never be awaited
+  // or returned from an async function directly: that hangs the page. It is
+  // passed around inside a plain wrapper object instead.
+  async function loadCv() {
+    while (!window.cv) await new Promise((r) => setTimeout(r, 50));
+    const c = window.cv;
+    if (!c.Mat) await new Promise((r) => { c.onRuntimeInitialized = () => r(); });
+    return { module: c };
+  }
+
+  try {
+    cv = (await loadCv()).module;
+    highlighter = new MotionHighlighter(cv);
+    scene = new DemoScene("human");
+    status("");
+    requestAnimationFrame(tick);
+  } catch (err) {
+    status("OpenCV failed to load. Check your internet connection and reload.");
+    console.error(err);
+  }
+</script>
+</body>
+</html>

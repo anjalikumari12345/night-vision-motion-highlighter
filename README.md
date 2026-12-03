@@ -2,6 +2,8 @@
 
 Finds and highlights moving objects in dark, noisy video using classical image processing (Python + OpenCV). No training data and no GPU are needed, and it runs in real time on a laptop CPU.
 
+**[Try the live demo](https://anjalikumari12345.github.io/night-vision-motion-highlighter/)**: runs in your browser on built-in scenes, an uploaded video or your webcam. Nothing to install.
+
 ![Input frame (left) and highlighted output (right), brightened 4x for display](results/demo_frame.png)
 
 *Left: input frame. Right: output, with the moving region outlined in green and its edges in red. Both are brightened 4x here so they are visible on a web page.*
@@ -73,6 +75,12 @@ Blur matters most: without it, CLAHE amplifies sensor noise and 3.6% of an empty
 
 Canny gives the cleanest edges and is the fastest. Adding Laplacian raises recall but brings in noise edges, so it only helps where missing part of an outline costs more than extra clutter. Canny's usual thresholds (50/150) are too high for dark frames; 30/90 was selected on the tuning scenes. Timings are from one laptop and will differ on other machines.
 
+## Web demo
+
+The [live demo](https://anjalikumari12345.github.io/night-vision-motion-highlighter/) is the same pipeline written in JavaScript with OpenCV.js ([docs/pipeline.js](docs/pipeline.js)). All processing happens in the browser, so no video is uploaded anywhere. Every step can be switched off and every parameter changed while the video plays, which shows what each step contributes.
+
+The numbers in the Results section come from the Python version.
+
 ## Limitations
 
 - The numbers come from generated scenes. They show how the steps behave, not how the algorithm performs on any particular real camera.
@@ -88,4 +96,5 @@ nightvision/synthetic.py   generated test scenes with ground truth
 run.py                     command-line tool
 evaluate.py                tuning, ablation and edge-detector comparison
 tests/                     unit tests
+docs/                      web demo (GitHub Pages)
 ```
